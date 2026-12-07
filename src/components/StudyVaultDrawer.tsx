@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Volume2, Trash2, RotateCcw } from 'lucide-react';
+import { X, Volume2, Trash2, RotateCcw, KeyRound } from 'lucide-react';
+import { clearGeminiKey } from '../ai/geminiKey';
 import type { MistakeLogItem, SavedVocabItem } from '../types';
 
 interface StudyVaultDrawerProps {
@@ -188,7 +189,17 @@ export const StudyVaultDrawer: React.FC<StudyVaultDrawerProps> = ({
               </button>
             </div>
           )}
-          <span className="text-xs text-slate-400">Guardado automático</span>
+          <button
+            type="button"
+            onClick={() => {
+              clearGeminiKey();
+              window.location.reload();
+            }}
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-indigo-700 transition-colors"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Cambiar clave de Gemini
+          </button>
         </div>
       </div>
     </div>

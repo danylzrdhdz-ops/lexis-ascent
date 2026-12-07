@@ -1,13 +1,13 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
-import {PasswordGate} from './components/PasswordGate.tsx';
-import {installPasswordFetch} from './lib/appPassword.ts';
+import {ApiKeyGate} from './components/ApiKeyGate.tsx';
+import {installBrowserApi} from './ai/browserApi.ts';
 import './index.css';
 
-installPasswordFetch();
+installBrowserApi();
 
 createRoot(document.getElementById('root')!).render(
-  <PasswordGate>
+  <ApiKeyGate>
     <App />
-  </PasswordGate>
+  </ApiKeyGate>
 );

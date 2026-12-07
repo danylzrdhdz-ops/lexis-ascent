@@ -1,40 +1,11 @@
-import 'dotenv/config';
-import express from 'express';
-import { createHash, timingSafeEqual } from 'crypto';
+// All the AI "endpoints" of the app. They run in the browser (no server):
+// src/ai/browserApi.ts routes every fetch("/api/...") call here, and the
+// Gemini key comes from this browser only (see src/ai/geminiKey.ts).
 import { GoogleGenAI, Type } from '@google/genai';
+import { MiniApp } from './miniApp';
+import { getGeminiKey } from './geminiKey';
 
-const app = express();
-
-app.use(express.json({ limit: '15mb' }));
-
-// ---------------------------------------------------------------------------
-// Password protection: when APP_PASSWORD is set (e.g. on Vercel), every /api
-// request must send it in the "x-app-password" header. Unset = open (local use).
-// ---------------------------------------------------------------------------
-function passwordMatches(given: string, expected: string): boolean {
-  const a = createHash('sha256').update(given).digest();
-  const b = createHash('sha256').update(expected).digest();
-  return timingSafeEqual(a, b);
-}
-
-app.use('/api', async (req, res, next) => {
-  const expected = process.env.APP_PASSWORD;
-  if (!expected) {
-    // Never leave the deployed app (and the Gemini key) open by accident.
-    if (process.env.VERCEL) {
-      return res.status(503).json({ error: 'Falta configurar APP_PASSWORD en Vercel (Settings > Environment Variables).' });
-    }
-    return next();
-  }
-  const given = req.header('x-app-password') ?? '';
-  if (given && passwordMatches(given, expected)) return next();
-  await new Promise((r) => setTimeout(r, 500)); // slow down guessing
-  return res.status(401).json({ error: 'Contraseña incorrecta.' });
-});
-
-app.get('/api/auth/check', (_req, res) => {
-  res.json({ ok: true, protected: Boolean(process.env.APP_PASSWORD) });
-});
+export const app = new MiniApp();
 
 // When a model is overloaded (503) or out of quota (429), try the next one in its chain.
 const MODEL_FALLBACKS: Record<string, string[]> = {
@@ -50,17 +21,12 @@ function isRetryableModelError(err: unknown): boolean {
 }
 
 function getAiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getGeminiKey();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured in environment secrets.');
+    throw new Error('GEMINI_API_KEY not configured');
   }
   const client = new GoogleGenAI({
     apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
   });
   const original = client.models.generateContent.bind(client.models);
   client.models.generateContent = async (params) => {
@@ -88,25 +54,20 @@ function getAiClient() {
 }
 
 function getTtsClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getGeminiKey();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured in environment secrets.');
+    throw new Error('GEMINI_API_KEY not configured');
   }
   return new GoogleGenAI({
     apiKey,
     apiVersion: 'v1beta',
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
   });
 }
 
 function formatGeminiError(err: unknown): { status: number; message: string } {
   const message = err instanceof Error ? err.message : 'Unexpected server error calling Gemini API.';
   if (message.includes('PERMISSION_DENIED') || message.includes('API_KEY_INVALID') || message.includes('not configured')) {
-    return { status: 400, message: 'Gemini API key is missing or invalid. Please check Settings > Secrets.' };
+    return { status: 400, message: 'Tu clave de Gemini falta o no es válida. Cámbiala en Mi cuaderno → Cambiar clave de Gemini.' };
   }
   if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
     return { status: 429, message: 'Llegaste al límite de uso de Gemini. Espera un momento y vuelve a intentar.' };
@@ -1193,4 +1154,3 @@ Write the report for the student. All explanations must be in Spanish; English e
   }
 });
 
-export default app;

@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Relative asset paths so the same build works at "/" and on GitHub Pages
+    // ("/lexis-ascent/").
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
