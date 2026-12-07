@@ -1,0 +1,6 @@
+{
+  "name": "Lexis Ascent",
+  "description": "Interactive B1 to C1 Cambridge CAE & IELTS English mastery studio with live grammar, listening, reading, writing, and speaking exercises.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
